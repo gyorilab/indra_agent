@@ -161,14 +161,16 @@ def to_markdown_kv(
         Column names to include.
     heading_key : str, optional
         Which key to use as the ### heading. Defaults to "name" if present,
-        else first column.
+        else "db_id", else first column.
     """
     if not rows or not columns:
         return ""
 
     # Determine heading key
     if heading_key is None:
-        heading_key = "name" if "name" in columns else columns[0]
+        heading_key = next(
+            (k for k in ("name", "db_id") if k in columns), columns[0]
+        )
 
     # Remaining columns (exclude heading key)
     detail_cols = [c for c in columns if c != heading_key]

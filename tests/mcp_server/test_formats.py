@@ -153,10 +153,16 @@ class TestToMarkdownKv:
         assert "### X123" in result
         assert "- label: Test" in result
 
-    def test_no_name_key_uses_first_column(self):
-        rows = [{"db_ns": "HGNC", "db_id": "6407"}]
-        result = to_markdown_kv(rows, ["db_ns", "db_id"])
-        assert "### HGNC" in result
+    def test_no_name_key_uses_db_id(self):
+        rows = [{"phase": 3, "db_ns": "CLINICALTRIALS", "db_id": "NCT1"}]
+        result = to_markdown_kv(rows, ["phase", "db_ns", "db_id"])
+        assert "### NCT1" in result
+        assert "- phase: 3" in result
+
+    def test_no_name_or_db_id_uses_first_column(self):
+        rows = [{"label": "X", "score": 1}]
+        result = to_markdown_kv(rows, ["label", "score"])
+        assert "### X" in result
 
     def test_nested_dict_flattened(self):
         rows = [{"name": "X", "counts": {"reach": 10, "bel": 5}}]
