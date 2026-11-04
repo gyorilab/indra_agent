@@ -265,8 +265,6 @@
         .code-title {
             color: #888;
             font-size: 0.85em;
-            text-transform: uppercase;
-            letter-spacing: 1px;
         }
 
         .copy-btn {
@@ -390,7 +388,7 @@
         }
 
         .collapsible-content.open {
-            max-height: 2000px;
+            max-height: 6000px;
         }
 
         .collapsible-content-inner {
@@ -496,7 +494,7 @@
                         graph LR
                         A[AI client<br />Claude, Cursor, etc.] -->|MCP Protocol| B["MCP server<br />(indra-cogex)"]
                         B --> C["9 Tools<br />(query, navigate, ground)"]
-                        C --> F["INDRA Knowledge Graph<br />(Neo4j — 20M+ nodes)"]
+                        C --> F["INDRA Knowledge Graph<br />(Neo4j, 20M+ nodes)"]
 
                         style A fill:#4dafbc,stroke:#3a8a95,color:#fff
                         style B fill:#3a8a95,stroke:#2d6f78,color:#fff
@@ -519,7 +517,7 @@
             <section class="section">
                 <h2>About this MCP Server</h2>
 
-                <p>This server provides AI agent access to the <strong>INDRA CoGEx</strong> (Context Graph Extension) knowledge graph — a
+                <p>This server provides AI agent access to the <strong>INDRA CoGEx</strong> (Context Graph Extension) knowledge graph, a
                     comprehensive biomedical knowledge base assembled by <a href="https://indra.bio" target="_blank">INDRA</a>
                     (Integrated Network and Dynamical Reasoning Assembler) from scientific literature and curated databases.</p>
 
@@ -535,7 +533,7 @@
                 </div>
             </section>
 
-            <!-- Example Usage (moved before How to Connect) -->
+            <!-- Example Usage -->
             <section class="section">
                 <h2>Example Usage</h2>
 
@@ -548,10 +546,10 @@
                 </div>
                 <div class="collapsible-content" role="region">
                     <div class="collapsible-content-inner">
-                        <p><strong>Ask:</strong> <em>"Find drugs that target genes associated with ALS—I'm looking for
+                        <p><strong>Ask:</strong> <em>"Find drugs that target genes associated with ALS. I'm looking for
                                 repurposing candidates with clinical evidence."</em></p>
 
-                        Behind the scenes, the AI agent runs the following steps using this MCP server:
+                        <p>Behind the scenes, the AI agent runs the following steps using this MCP server:</p>
 
                         <h3>Step 1: Ground "ALS" to a canonical identifier</h3>
                         <div class="code-block">
@@ -571,60 +569,76 @@
                         <h3>Step 2: Find genes associated with ALS</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_genes_for_disease", disease=["MESH",
-                                    "D000690"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_genes_for_disease", kwargs='{"disease": ["MESH", "D000690"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "SOD1", "db_ns": "HGNC", "db_id": "11179"},
-    {"name": "TARDBP", "db_ns": "HGNC", "db_id": "11571"},
-    {"name": "SQSTM1", "db_ns": "HGNC", "db_id": "11280"},
-    {"name": "ATXN2", "db_ns": "HGNC", "db_id": "10555"},
-    {"name": "PTGS2", "db_ns": "HGNC", "db_id": "9605"},
-    <span class="comment">// ... 24 more genes</span>
-  ],
-  "pagination": {"total": 29, "has_more": true, "next_offset": 5}
-}</pre>
+                            <pre>### DBR1
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 15594
+
+### CAMK1G
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 14585
+
+### TNFRSF21
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 13469
+---
+3 of 29 | next: offset=3</pre>
                         </div>
+                        <p>Paging through all 29 genes turns up SOD1, TARDBP, FUS and PTGS2, among others.</p>
 
                         <h3>Step 3: Find drugs targeting PTGS2 (COX-2)</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_drugs_for_target", target=["HGNC",
-                                    "9605"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_drugs_for_target", kwargs='{"target": ["HGNC", "9605"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "ebselen", "db_ns": "CHEBI", "db_id": "CHEBI:77543"},
-    {"name": "rofecoxib", "db_ns": "CHEBI", "db_id": "CHEBI:8887"},
-    {"name": "pterostilbene", "db_ns": "CHEBI", "db_id": "CHEBI:8630"},
-    {"name": "parthenolide", "db_ns": "CHEBI", "db_id": "CHEBI:7939"},
-    <span class="comment">// ... 63 more drugs</span>
-  ],
-  "pagination": {"total": 67, "has_more": true, "next_offset": 5}
-}</pre>
+                            <pre>### Tryptanthrine
+- db_ns: CHEBI
+- db_id: CHEBI:9768
+
+### Triptolide
+- db_ns: CHEBI
+- db_id: CHEBI:9747
+
+### LSM-6437
+- db_ns: CHEBI
+- db_id: CHEBI:95163
+---
+3 of 67 | next: offset=3</pre>
                         </div>
 
                         <h3>Step 4: Check clinical trials for ebselen</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_trials_for_drug", drug=["CHEBI",
-                                    "CHEBI:77543"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_trials_for_drug", kwargs='{"drug": ["CHEBI", "CHEBI:77543"]}', limit=3, fields=["db_id", "phase", "status", "start_year"])</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"phase": 3, "status": "not_yet_recruiting", "db_id": "NCT06859788", "start_year": 2025},
-    {"phase": 3, "status": "completed", "db_id": "NCT04677972", "completion_year": 2024},
-    {"phase": 2, "status": "completed", "db_id": "NCT03325790", "completion_year": 2019},
-    <span class="comment">// ... 12 more trials</span>
-  ],
-  "pagination": {"total": 15, "has_more": true, "next_offset": 5}
-}</pre>
+                            <pre>### 3
+- start_year: 2022
+- status: completed
+- db_id: NCT04677972
+
+### 2
+- start_year: 2026
+- status: withdrawn
+- db_id: NCT02779192
+
+### 2
+- start_year: 2017
+- status: completed
+- db_id: NCT03013400
+---
+3 of 15 | next: offset=3</pre>
                         </div>
 
                         <div class="info-box success">
                             <strong>Discovery:</strong> Through PTGS2 (an ALS-associated gene encoding COX-2), we
-                            found ebselen—a selenium compound with 15 clinical trials including Phase 3 studies. This
+                            found ebselen, a selenium compound with 15 clinical trials including Phase 3 studies. This
                             cross-disease insight is exactly what powers drug repurposing research.
                         </div>
                     </div>
@@ -638,7 +652,7 @@
                     <div class="collapsible-content-inner">
                         <p><strong>Ask:</strong> <em>"Which genes are shared between Parkinson's and Alzheimer's
                                 disease? Find drugs targeting these shared genes."</em></p>
-                        Behind the scenes, the AI agent runs the following steps using this MCP server:
+                        <p>Behind the scenes, the AI agent runs the following steps using this MCP server:</p>
 
                         <h3>Step 1: Ground both diseases</h3>
                         <div class="code-block">
@@ -655,59 +669,72 @@
                         <h3>Step 2: Get genes for each disease</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_genes_for_disease", disease=["DOID",
-                                    "14330"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_genes_for_disease", kwargs='{"disease": ["DOID", "14330"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "SNCA", "db_ns": "HGNC", "db_id": "11138"},
-    {"name": "PINK1", "db_ns": "HGNC", "db_id": "14581"},
-    {"name": "PRKN", "db_ns": "HGNC", "db_id": "8607"},
-    {"name": "TNF", "db_ns": "HGNC", "db_id": "11892"},
-    {"name": "SOD2", "db_ns": "HGNC", "db_id": "11180"},
-    {"name": "BDNF", "db_ns": "HGNC", "db_id": "1033"},
-    {"name": "MAPT", "db_ns": "HGNC", "db_id": "6893"},
-    <span class="comment">// ... 77 more genes</span>
-  ],
-  "pagination": {"total": 84, "has_more": true, "next_offset": 8}
-}</pre>
+                            <pre>### TMEM230
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 15876
+
+### PINK1
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 14581
+
+### CNTNAP2
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 13830
+---
+3 of 84 | next: offset=3</pre>
                         </div>
 
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_genes_for_disease", disease=["DOID",
-                                    "10652"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_genes_for_disease", kwargs='{"disease": ["DOID", "10652"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "PSEN1", "db_ns": "HGNC", "db_id": "9508"},
-    {"name": "APP", "db_ns": "HGNC", "db_id": "620"},
-    {"name": "TNF", "db_ns": "HGNC", "db_id": "11892"},
-    {"name": "SOD2", "db_ns": "HGNC", "db_id": "11180"},
-    {"name": "BDNF", "db_ns": "HGNC", "db_id": "1033"},
-    {"name": "NECTIN2", "db_ns": "HGNC", "db_id": "9707"},
-    <span class="comment">// ... 95 more genes</span>
-  ],
-  "pagination": {"total": 101, "has_more": true, "next_offset": 7}
-}</pre>
+                            <pre>### PGRMC1
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 16090
+
+### CASS4
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 15878
+
+### PICALM
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 15514
+---
+3 of 101 | next: offset=3</pre>
                         </div>
 
                         <h3>Step 3: Find drugs targeting shared gene TNF</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_drugs_for_target", target=["HGNC",
-                                    "11892"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_drugs_for_target", kwargs='{"target": ["HGNC", "11892"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "luteolin 7-O-beta-D-glucoside", "db_ns": "CHEBI"},
-    {"name": "apigenin 7-O-beta-D-glucoside", "db_ns": "CHEBI"},
-    {"name": "Ganoderic acid A", "db_ns": "CHEBI"},
-    {"name": "Ganoderic acid C1", "db_ns": "CHEBI"},
-    <span class="comment">// ... 3 more drugs</span>
-  ],
-  "total": 7
-}</pre>
+                            <pre>### luteolin 7-O-beta-D-glucoside
+- db_ns: CHEBI
+- db_id: CHEBI:27994
+
+### Ganoderic acid C1
+- db_ns: CHEBI
+- db_id: CHEBI:183549
+
+### Ganoderiol F
+- db_ns: CHEBI
+- db_id: CHEBI:172034
+---
+3 of 7 | next: offset=3</pre>
                         </div>
 
                         <div class="info-box success">
@@ -727,7 +754,7 @@
                     <div class="collapsible-content-inner">
                         <p><strong>Ask:</strong> <em>"Show me clinical trials and drugs for pancreatic cancer. What's
                                 the competitive landscape?"</em></p>
-                        Behind the scenes, the AI agent runs the following steps using this MCP server:
+                        <p>Behind the scenes, the AI agent runs the following steps using this MCP server:</p>
 
                         <h3>Step 1: Ground the indication</h3>
                         <div class="code-block">
@@ -747,43 +774,49 @@
                         <h3>Step 2: Get clinical trials</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_trials_for_disease", disease=["MESH",
-                                    "D010190"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_trials_for_disease", kwargs='{"disease": ["MESH", "D010190"]}', limit=3, fields=["db_id", "phase", "status", "start_year"])</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"phase": 3, "status": "recruiting", "db_id": "NCT07098598", "start_year": 2024},
-    {"phase": 2, "status": "not_yet_recruiting", "db_id": "NCT07121478", "completion_year": 2029},
-    {"phase": 2, "status": "not_yet_recruiting", "db_id": "NCT07114315", "completion_year": 2028},
-    {"phase": 1, "status": "recruiting", "db_id": "NCT07118176", "completion_year": 2027},
-    <span class="comment">// ... 3,475 more trials</span>
-  ],
-  "pagination": {"total": 3479, "has_more": true, "next_offset": 5}
-}</pre>
+                            <pre>### 1
+- start_year: 2015
+- status: completed
+- db_id: NCT02416466
+
+### 1
+- start_year: 2024
+- status: recruiting
+- db_id: NCT06533332
+
+### 1
+- start_year: 2025
+- status: withdrawn
+- db_id: NCT06206876
+---
+3 of 3820 | next: offset=3</pre>
                         </div>
 
                         <h3>Step 3: Get drugs indicated for this cancer</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_drugs_for_indication", indication=["MESH",
-                                    "D010190"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_drugs_for_indication", kwargs='{"indication": ["MESH", "D010190"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "NAPABUCASIN", "db_ns": "CHEMBL"},
-    {"name": "LOSARTAN POTASSIUM", "db_ns": "CHEMBL"},
-    {"name": "TALABOSTAT", "db_ns": "CHEMBL"},
-    {"name": "ARSENIC TRIOXIDE", "db_ns": "CHEMBL"},
-    {"name": "BI 2536", "db_ns": "MESH"},
-    <span class="comment">// ... 455 more drugs</span>
-  ],
-  "pagination": {"total": 460, "has_more": true, "next_offset": 6}
-}</pre>
+                            <pre>### ciprofloxacin
+- db_ns: CHEBI
+- db_id: CHEBI:100241
+
+### (S)-(-)-perillyl alcohol
+- db_ns: CHEBI
+- db_id: CHEBI:10782
+
+### erlotinib
+- db_ns: CHEBI
+- db_id: CHEBI:114785
+---
+3 of 460 | next: offset=3</pre>
                         </div>
 
                         <div class="info-box success">
-                            <strong>Insight:</strong> <strong>3,479 clinical trials</strong> and <strong>460
-                                drugs</strong> for pancreatic cancer—immediate competitive landscape intelligence.
+                            <strong>Insight:</strong> <strong>3,820 clinical trials</strong> and <strong>460
+                                drugs</strong> for pancreatic cancer - immediate competitive landscape intelligence.
                             Filter by phase, status, and mechanism to identify white space opportunities.
                         </div>
                     </div>
@@ -797,7 +830,7 @@
                     <div class="collapsible-content-inner">
                         <p><strong>Ask:</strong> <em>"For EGFR, show me all diseases where it's implicated and drugs
                                 that target it."</em></p>
-                        Behind the scenes, the AI agent runs the following steps using this MCP server:
+                        <p>Behind the scenes, the AI agent runs the following steps using this MCP server:</p>
 
                         <h3>Step 1: Ground the gene</h3>
                         <div class="code-block">
@@ -816,43 +849,48 @@
                         <h3>Step 2: Get diseases for this gene</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_diseases_for_gene", gene=["HGNC",
-                                    "3236"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_diseases_for_gene", kwargs='{"gene": ["HGNC", "3236"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "Colorectal Neoplasms", "db_ns": "MESH"},
-    {"name": "Cholangiocarcinoma", "db_ns": "MESH"},
-    {"name": "head and neck carcinoma", "db_ns": "MONDO"},
-    {"name": "Stomach Neoplasms", "db_ns": "MESH"},
-    {"name": "Endometrial adenocarcinoma", "db_ns": "UMLS"},
-    <span class="comment">// ... 93 more diseases</span>
-  ],
-  "pagination": {"total": 98, "has_more": true, "next_offset": 6}
-}</pre>
+                            <pre>### Endometrial adenocarcinoma
+- db_ns: UMLS
+- db_id: C1153706
+
+### Malignant neoplasm of endometrium
+- db_ns: UMLS
+- db_id: C0007103
+
+### benign neoplasm of esophagus
+- db_ns: MONDO
+- db_id: 0021459
+- type: disease
+---
+3 of 98 | next: offset=3</pre>
                         </div>
 
                         <h3>Step 3: Get drugs targeting EGFR</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_drugs_for_target", target=["HGNC",
-                                    "3236"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_drugs_for_target", kwargs='{"target": ["HGNC", "3236"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "BI 2536", "db_ns": "MESH"},
-    {"name": "PD158780", "db_ns": "CHEBI"},
-    {"name": "5,6-bis(4-fluoroanilino)isoindole-1,3-dione", "db_ns": "CHEBI"},
-    <span class="comment">// ... 75 more drugs</span>
-  ],
-  "pagination": {"total": 78, "has_more": true, "next_offset": 4}
-}</pre>
+                            <pre>### BI 2536
+- db_ns: MESH
+- db_id: C518477
+
+### N6,N6-dimethyl-N4-[1-(phenylmethyl)-5-indazolyl]pyrido[3,4-d]pyrimidine-4,6-diamine
+- db_ns: CHEBI
+- db_id: CHEBI:95273
+
+### 5-chloro-4-(1H-indol-3-yl)-N-[2-methoxy-4-[4-(4-methyl-1-piperazinyl)-1-piperidinyl]phenyl]-2-pyrimidinamine
+- db_ns: CHEBI
+- db_id: CHEBI:95092
+---
+3 of 78 | next: offset=3</pre>
                         </div>
 
                         <div class="info-box success">
                             <strong>Complete Target Profile:</strong> EGFR is implicated in <strong>98
                                 diseases</strong> spanning oncology (colorectal, lung, head/neck) and inflammatory
-                            conditions. <strong>78 compounds</strong> target it—from approved TKIs to experimental
+                            conditions. <strong>78 compounds</strong> target it, from approved TKIs to experimental
                             molecules.
                         </div>
                     </div>
@@ -866,7 +904,7 @@
                     <div class="collapsible-content-inner">
                         <p><strong>Ask:</strong> <em>"What conditions is metformin being studied for beyond diabetes?
                                 Show me the breadth of indications."</em></p>
-                        Behind the scenes, the AI agent runs the following steps using this MCP server:
+                        <p>Behind the scenes, the AI agent runs the following steps using this MCP server:</p>
 
                         <h3>Step 1: Ground the drug</h3>
                         <div class="code-block">
@@ -885,28 +923,29 @@
                         <h3>Step 2: Get all indications</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_indications_for_drug", molecule=["CHEBI",
-                                    "6801"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_indications_for_drug", kwargs='{"molecule": ["CHEBI", "6801"]}', limit=3)</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "Non-alcoholic Fatty Liver Disease", "db_ns": "MESH"},
-    {"name": "Triple Negative Breast Neoplasms", "db_ns": "MESH"},
-    {"name": "Prostatic Neoplasms, Castration-Resistant", "db_ns": "MESH"},
-    {"name": "Cognitive Dysfunction", "db_ns": "MESH"},
-    {"name": "Frontotemporal Dementia", "db_ns": "MESH"},
-    {"name": "Heart Failure, Systolic", "db_ns": "MESH"},
-    {"name": "Small Cell Lung Carcinoma", "db_ns": "MESH"},
-    {"name": "Acute Coronary Syndrome", "db_ns": "MESH"},
-    <span class="comment">// ... 186 more indications</span>
-  ],
-  "pagination": {"total": 194, "has_more": true, "next_offset": 9}
-}</pre>
+                            <pre>### Non-alcoholic Fatty Liver Disease
+- type: disease
+- db_ns: MESH
+- db_id: D065626
+
+### Non-alcoholic Fatty Liver Disease
+- type: disease
+- db_ns: MESH
+- db_id: D065626
+
+### Triple Negative Breast Neoplasms
+- type: disease
+- db_ns: MESH
+- db_id: D064726
+---
+3 of 194 | next: offset=3</pre>
                         </div>
 
                         <div class="info-box success">
                             <strong>Pleiotropic Discovery:</strong> Metformin is being studied for <strong>194
-                                conditions</strong> far beyond diabetes—oncology (TNBC, prostate, lung),
+                                conditions</strong> far beyond diabetes, including oncology (TNBC, prostate, lung),
                             neurodegeneration (dementia), cardiovascular (heart failure, ACS), and metabolic disease.
                             This is AMPK/mTOR pathway modulation in action.
                         </div>
@@ -921,7 +960,7 @@
                     <div class="collapsible-content-inner">
                         <p><strong>Ask:</strong> <em>"What genes are associated with triple-negative breast cancer? Are
                                 any druggable?"</em></p>
-                        Behind the scenes, the AI agent runs the following steps using this MCP server:
+                        <p>Behind the scenes, the AI agent runs the following steps using this MCP server:</p>
 
                         <h3>Step 1: Ground the disease</h3>
                         <div class="code-block">
@@ -941,24 +980,39 @@
                         <h3>Step 2: Get associated genes</h3>
                         <div class="code-block">
                             <div class="code-header">
-                                <span class="code-title">call_endpoint("get_genes_for_disease", disease=["MESH",
-                                    "D064726"])</span>
+                                <span class="code-title">call_endpoint(endpoint="get_genes_for_disease", kwargs='{"disease": ["MESH", "D064726"]}')</span>
                             </div>
-                            <pre>{
-  "results": [
-    {"name": "LRP6", "type": "human_gene_protein", "db_ns": "HGNC"},
-    {"name": "KRAS", "type": "human_gene_protein", "db_ns": "HGNC"},
-    {"name": "MIR873", "type": "human_rna", "db_ns": "HGNC"},
-    {"name": "YAP1", "type": "human_gene_protein", "db_ns": "HGNC"}
-  ],
-  "total": 4
-}</pre>
+                            <pre>### LRP6
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 6698
+
+### KRAS
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 6407
+
+### MIR873
+- obsolete: no
+- type: human_rna
+- db_ns: HGNC
+- db_id: 33663
+
+### YAP1
+- obsolete: no
+- type: human_gene_protein
+- db_ns: HGNC
+- db_id: 16262
+---
+4 results</pre>
                         </div>
 
                         <div class="info-box success">
                             <strong>Biomarker Candidates:</strong> <strong>KRAS</strong> is a well-known oncogene
                             with emerging inhibitors (sotorasib, adagrasib). <strong>YAP1</strong> is a Hippo pathway
-                            effector with active drug discovery. <strong>LRP6</strong> represents Wnt signaling—an
+                            effector with active drug discovery. <strong>LRP6</strong> represents Wnt signaling, an
                             emerging therapeutic axis. Use <code class="inline-code">get_drugs_for_target</code> to explore druggability.
                         </div>
                     </div>
@@ -1099,7 +1153,7 @@ async def main():
         async with ClientSession(read, write) as session:
             await session.initialize()
             result = await session.call_tool(
-                "ground_entity", {"term": "ALS"}
+                "ground_entity", {"term": "ALS", "param_name": "disease"}
             )
             print(result.content[0].text)
 
@@ -1132,8 +1186,8 @@ asyncio.run(main())</pre>
                                 target="_blank">https://github.com/gyorilab/indra_cogex</a></li>
                         <li><strong>INDRA Agent code (this server):</strong> <a href="https://github.com/gyorilab/indra_agent"
                                 target="_blank">https://github.com/gyorilab/indra_agent</a></li>
-                        <li><strong>General MCP specification:</strong> <a href="https://spec.modelcontextprotocol.io/"
-                                target="_blank">https://spec.modelcontextprotocol.io</a></li>
+                        <li><strong>General MCP specification:</strong> <a href="https://modelcontextprotocol.io/specification"
+                                target="_blank">https://modelcontextprotocol.io/specification</a></li>
                     </ul>
                 </div>
             </section>
