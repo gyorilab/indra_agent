@@ -307,13 +307,14 @@
         /* Tabs */
         .tabs {
             display: flex;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 4px;
             margin-bottom: 20px;
             border-bottom: 2px solid var(--border);
         }
 
         .tab {
-            padding: 12px 24px;
+            padding: 12px 16px;
             background: transparent;
             border: none;
             cursor: pointer;
@@ -971,18 +972,106 @@
                 <p>Configure your MCP-compatible AI client to connect to this server:</p>
 
                 <div class="tabs" role="tablist">
-                    <button class="tab active" role="tab" aria-selected="true" onclick="switchTab(event, 'claude')">Claude Desktop</button>
+                    <button class="tab active" role="tab" aria-selected="true" onclick="switchTab(event, 'claude')">Claude</button>
+                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'claude-code')">Claude Code</button>
+                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'codex')">Codex</button>
+                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'chatgpt')">ChatGPT</button>
+                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'antigravity')">Antigravity</button>
+                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'vscode')">VS Code</button>
                     <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'cursor')">Cursor</button>
-                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'custom')">Custom Client</button>
+                    <button class="tab" role="tab" aria-selected="false" onclick="switchTab(event, 'python')">Python</button>
                 </div>
 
                 <div id="claude" class="tab-content active" role="tabpanel">
+                    <p>Works the same in Claude Desktop and on claude.ai. A connector added in one appears in the other.</p>
+                    <ol>
+                        <li>Open <strong>Customize &rarr; Connectors</strong> and click <strong>Add &rarr; Add custom connector</strong>.</li>
+                        <li>Name it <code class="inline-code">INDRA CoGEx</code> and paste the URL <code class="inline-code">https://discovery.indra.bio/mcp</code>.</li>
+                        <li>Click <strong>Add</strong>, then enable the connector in a chat from the tools menu.</li>
+                    </ol>
+                </div>
+
+                <div id="claude-code" class="tab-content" role="tabpanel">
                     <div class="code-block">
                         <div class="code-header">
-                            <span class="code-title">claude_desktop_config.json</span>
-                            <button class="copy-btn" onclick="copyCode(this, 'claude-code')" aria-label="Copy Claude Desktop configuration">Copy</button>
+                            <span class="code-title">Terminal</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'claude-code-cmd')" aria-label="Copy Claude Code command">Copy</button>
                         </div>
-                        <pre id="claude-code">{
+                        <pre id="claude-code-cmd">claude mcp add --transport http --scope user indra-cogex https://discovery.indra.bio/mcp</pre>
+                    </div>
+                    <p><code class="inline-code">--scope user</code> makes the server available in all your projects. Run <code class="inline-code">/mcp</code> in a session to check the connection.</p>
+                </div>
+
+                <div id="codex" class="tab-content" role="tabpanel">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title">Terminal</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'codex-cmd')" aria-label="Copy Codex command">Copy</button>
+                        </div>
+                        <pre id="codex-cmd">codex mcp add indra-cogex --url https://discovery.indra.bio/mcp</pre>
+                    </div>
+                    <p>Or add it directly to <code class="inline-code">~/.codex/config.toml</code>:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title">~/.codex/config.toml</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'codex-toml')" aria-label="Copy Codex configuration">Copy</button>
+                        </div>
+                        <pre id="codex-toml">[mcp_servers.indra-cogex]
+url = "https://discovery.indra.bio/mcp"</pre>
+                    </div>
+                </div>
+
+                <div id="chatgpt" class="tab-content" role="tabpanel">
+                    <p>Custom connectors require Developer Mode, which depends on your ChatGPT plan.</p>
+                    <ol>
+                        <li>Open <strong>Settings &rarr; Connectors &rarr; Advanced settings</strong> and turn on <strong>Developer Mode</strong>.</li>
+                        <li>Click <strong>Create</strong>, name it <code class="inline-code">INDRA CoGEx</code>, paste the URL <code class="inline-code">https://discovery.indra.bio/mcp</code>, set authentication to <strong>No authentication</strong>, and confirm that you trust the application.</li>
+                        <li>In a new chat, click <strong>+ &rarr; More &rarr; Developer Mode</strong> and enable the connector.</li>
+                    </ol>
+                </div>
+
+                <div id="antigravity" class="tab-content" role="tabpanel">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title">~/.gemini/config/mcp_config.json</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'antigravity-code')" aria-label="Copy Antigravity configuration">Copy</button>
+                        </div>
+                        <pre id="antigravity-code">{
+  "mcpServers": {
+    "indra-cogex": {
+      "serverUrl": "https://discovery.indra.bio/mcp"
+    }
+  }
+}</pre>
+                    </div>
+                    <p>Applies to Google's Antigravity CLI and IDE. For a single workspace, use <code class="inline-code">.agents/mcp_config.json</code> instead. With the legacy Gemini CLI, run <code class="inline-code">gemini mcp add --transport http -s user indra-cogex https://discovery.indra.bio/mcp</code>.</p>
+                </div>
+
+                <div id="vscode" class="tab-content" role="tabpanel">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title">.vscode/mcp.json</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'vscode-code')" aria-label="Copy VS Code configuration">Copy</button>
+                        </div>
+                        <pre id="vscode-code">{
+  "servers": {
+    "indra-cogex": {
+      "type": "http",
+      "url": "https://discovery.indra.bio/mcp"
+    }
+  }
+}</pre>
+                    </div>
+                    <p>For use with GitHub Copilot agent mode. To add it for all workspaces, run <strong>MCP: Open User Configuration</strong> from the Command Palette.</p>
+                </div>
+
+                <div id="cursor" class="tab-content" role="tabpanel">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title">~/.cursor/mcp.json</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'cursor-code')" aria-label="Copy Cursor configuration">Copy</button>
+                        </div>
+                        <pre id="cursor-code">{
   "mcpServers": {
     "indra-cogex": {
       "url": "https://discovery.indra.bio/mcp"
@@ -990,41 +1079,34 @@
   }
 }</pre>
                     </div>
-                    <p>Location: <code
-                            class="inline-code">~/Library/Application Support/Claude/claude_desktop_config.json</code>
-                        (macOS)</p>
+                    <p>For a single project, use <code class="inline-code">.cursor/mcp.json</code> in the project root instead.</p>
                 </div>
 
-                <div id="cursor" class="tab-content" role="tabpanel">
+                <div id="python" class="tab-content" role="tabpanel">
                     <div class="code-block">
                         <div class="code-header">
-                            <span class="code-title">.cursorrules or settings</span>
-                            <button class="copy-btn" onclick="copyCode(this, 'cursor-code')" aria-label="Copy Cursor configuration">Copy</button>
+                            <span class="code-title">client.py (pip install mcp)</span>
+                            <button class="copy-btn" onclick="copyCode(this, 'python-code')" aria-label="Copy Python client example">Copy</button>
                         </div>
-                        <pre id="cursor-code">{
-  "mcp": {
-    "servers": {
-      "indra-cogex": {
-        "url": "https://discovery.indra.bio/mcp"
-      }
-    }
-  }
-}</pre>
-                    </div>
-                </div>
+                        <pre id="python-code">import asyncio
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
 
-                <div id="custom" class="tab-content" role="tabpanel">
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="code-title">Generic MCP Configuration</span>
-                            <button class="copy-btn" onclick="copyCode(this, 'custom-code')" aria-label="Copy generic MCP configuration">Copy</button>
-                        </div>
-                        <pre id="custom-code">{
-  "endpoint": "https://discovery.indra.bio/mcp",
-  "transport": "streamable-http",
-  "method": "POST"
-}</pre>
+
+async def main():
+    url = "https://discovery.indra.bio/mcp"
+    async with streamablehttp_client(url) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            result = await session.call_tool(
+                "ground_entity", {"term": "ALS"}
+            )
+            print(result.content[0].text)
+
+
+asyncio.run(main())</pre>
                     </div>
+                    <p>Uses the official MCP Python SDK. Any other MCP client works with the connection details below.</p>
                 </div>
 
                 <div class="info-box">
@@ -1110,13 +1192,14 @@
         // Copy code to clipboard
         function copyCode(button, codeId) {
             const code = document.getElementById(codeId).textContent;
+            const label = button.getAttribute('aria-label');
             navigator.clipboard.writeText(code).then(() => {
                 const originalText = button.textContent;
                 button.textContent = 'Copied!';
                 button.setAttribute('aria-label', 'Copied to clipboard');
                 setTimeout(() => {
                     button.textContent = originalText;
-                    button.setAttribute('aria-label', 'Copy configuration');
+                    button.setAttribute('aria-label', label);
                 }, 2000);
             });
         }
